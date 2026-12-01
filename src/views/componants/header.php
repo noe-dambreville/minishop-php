@@ -13,6 +13,6 @@
         <?php else: ?>
             <a href="?a=connexion">Se connecter</a>
         <?php endif; ?>
-        <span>Panier</span>
+        <a href="?a=panier">Panier</a>
     </div>
 </nav>
