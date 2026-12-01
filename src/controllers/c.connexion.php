@@ -27,29 +27,33 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $j->SetStatut(1);
             $j->Enregistrer();
 
-            if ($c->GetStatut() !== 'valide') {
+            if ($c->GetStatut() === 'nonValide') {
                 $_SESSION['id_utilisateur_en_attente'] = $c->GetIdUtilisateur();
 
                 header('Location: ?a=confirmation');
                 exit;
             }
 
-            // Si ok
-            session_regenerate_id(true);
+            if ($c->GetStatut() === 'valide') {
+                // Si ok
+                session_regenerate_id(true);
 
-            $token = $c->GenerationToken();
-            $tokenExpire = (new DateTime('+30 minutes'))->format('Y-m-d H:i:s');
+                $token = $c->GenerationToken();
+                $tokenExpire = (new DateTime('+30 minutes'))->format('Y-m-d H:i:s');
 
-            $c->SetToken($c->Hasher($token));
-            $c->SetTokenExpire($tokenExpire);
+                $c->SetToken($c->Hasher($token));
+                $c->SetTokenExpire($tokenExpire);
 
-            $c->MajClient($c->GetIdUtilisateur());
+                $c->MajClient($c->GetIdUtilisateur());
 
-            $_SESSION['id_utilisateur'] = $c->GetIdUtilisateur();
-            $_SESSION['token'] = $token;
+                $_SESSION['id_utilisateur'] = $c->GetIdUtilisateur();
+                $_SESSION['token'] = $token;
 
-            header('Location: ?a=mon_compte');
-            exit;
+                header('Location: ?a=catalogue');
+                exit;
+            }
+
+            $notif_erreur = "Ce compte est suspendu ou banni";
 
         } else {
             $j->Enregistrer();

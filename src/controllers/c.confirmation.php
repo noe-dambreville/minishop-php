@@ -14,7 +14,7 @@ if ($idAttente === null) {
 
 $ca = new Client($pdo_auth);
 
-if (!$ca->RechercheClientParId($idAttente)) {
+if (!$ca->RechercheClientParId($idAttente) || $ca->GetStatut() !== 'nonValide') {
     unset($_SESSION['id_utilisateur_en_attente']);
     header('Location: ?a=connexion');
     exit;
@@ -51,7 +51,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['renvoyer'])) {
     } elseif ($p->EstCorrect($codeSaisi)) {
 
         $u = new Utilisateur($pdo_auth);
-        
+
         $u->RechercheUtilisateur($idAttente);
         $u->SetStatut('valide');
         $u->MajUtilisateur($idAttente);
