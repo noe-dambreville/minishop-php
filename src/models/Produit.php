@@ -1,24 +1,31 @@
 <?php
+require_once __DIR__ . '/../traits/Generateur.php';
+require_once __DIR__ . '/Gerer.php';
 
 class Produit
 {
+    use Generateur;
     private $pdo;
     private $idProduit;
     private $nom;
     private $description;
-    private $prix_unitaire;
-    private $quantite_stock;
+    private $prixUnitaire;
+    private $quantiteStock;
+    private $statut;
+    public const SEUIL_STOCK_BAS = 5;
 
-    function __construct(PDO $pdo, $idProduit, $nom, $description, $prix_unitaire, $quantite_stock)
+    function __construct(PDO $pdo, $nom = null, $description = null, $prixUnitaire = null, $quantiteStock = null, $statut = 'actif', $idProduit = null)
     {
         $this->pdo = $pdo;
-        $this->idProduit = $idProduit;
         $this->nom = $nom;
         $this->description = $description;
-        $this->prix_unitaire = $prix_unitaire;
-        $this->quantite_stock = $quantite_stock;
+        $this->prixUnitaire = $prixUnitaire;
+        $this->quantiteStock = $quantiteStock;
+        $this->statut = $statut;
+        $this->idProduit = $idProduit;
     }
 
+    // GETTERS
     public function GetIdProduit()
     {
         return $this->idProduit;
@@ -31,15 +38,20 @@ class Produit
     {
         return $this->description;
     }
-    public function GetPrix_unitaire()
+    public function GetPrixUnitaire()
     {
-        return $this->prix_unitaire;
+        return $this->prixUnitaire;
     }
-    public function GetQuantite_stock()
+    public function GetQuantiteStock()
     {
-        return $this->quantite_stock;
+        return $this->quantiteStock;
+    }
+    public function GetStatut()
+    {
+        return $this->statut;
     }
 
+    // SETTERS
     public function SetIdProduit($idProduit)
     {
         $this->idProduit = $idProduit;
@@ -52,102 +64,161 @@ class Produit
     {
         $this->description = $description;
     }
-    public function SetPrix_unitaire($prix_unitaire)
+    public function SetPrixUnitaire($prixUnitaire)
     {
-        $this->prix_unitaire = $prix_unitaire;
+        $this->prixUnitaire = $prixUnitaire;
     }
-    public function SetQuantite_stock($quantite_stock)
+    public function SetQuantiteStock($quantiteStock)
     {
-        $this->quantite_stock = $quantite_stock;
+        $this->quantiteStock = $quantiteStock;
     }
-
-    function GetMax()
+    public function SetStatut($statut)
     {
-        $stmt = $this->pdo->prepare("SELECT MAX(idProduit) AS max FROM Produit");
-        $stmt->execute();
-        $max = $stmt->fetch(PDO::FETCH_ASSOC);
-        return $max["max"] + 1;
+        $this->statut = $statut;
     }
 
-    public function Create()
+    // CREATE
+    public function CreationProduit($idAdmin)
+    {
+        $this->idProduit = $this->GenerationId();
+
+        $req = "INSERT INTO Produit (id_produit, nom, description, prix_unitaire, quantite_stock, statut) VALUES (:id_produit, :nom, :description, :prix_unitaire, :quantite_stock, :statut)";
+
+        return $this->EcrireEtJournaliser($req, [
+            ':id_produit' => $this->idProduit,
+            ':nom' => $this->nom,
+            ':description' => $this->description,
+            ':prix_unitaire' => $this->prixUnitaire,
+            ':quantite_stock' => $this->quantiteStock,
+            ':statut' => $this->statut,
+        ], $this->idProduit, $idAdmin, 'creation');
+    }
+
+    // READ
+    public function RechercheProduit($idProduit)
     {
         try {
-            $req = "INSERT INTO Produit(idProduit, nom, description, prix_unitaire, quantite_stock) VALUES (:idProduit, :nom, :description, :prix_unitaire, :quantite_stock)";
-            $stmt = $this->pdo->prepare($req);
-            $stmt->bindValue(':idProduit', $this->GetMax());
-            $stmt->bindParam(':nom', $this->nom);
-            $stmt->bindParam(':description', $this->description);
-            $stmt->bindParam(':prix_unitaire', $this->prix_unitaire);
-            $stmt->bindParam(':quantite_stock', $this->quantite_stock);
-            $stmt->execute();
-            return true;
-        } catch (PDOException $e) {
-            echo "Erreur lors de la création des données : " . $e->GetMessage();
-            return false;
-        }
-    }
+            $req = "SELECT nom, description, prix_unitaire, quantite_stock, statut FROM Produit WHERE id_produit = :id_produit";
 
-    public function Read($idProduit)
-    {
-        try {
-            $req = "SELECT idProduit, nom, description, prix_unitaire, quantite_stock FROM Produit WHERE idProduit = :idProduit";
             $stmt = $this->pdo->prepare($req);
-            $stmt->bindParam(':idProduit', $idProduit);
+            $stmt->bindValue(':id_produit', $idProduit);
             $stmt->execute();
-            $res = $stmt->fetchAll(PDO::FETCH_ASSOC);
-            if ($res) {
-                $this->idProduit = $res['idProduit'];
-                $this->nom = $res['nom'];
-                $this->description = $res['description'];
-                $this->prix_unitaire = $res['prix_unitaire'];
-                $this->quantite_stock = $res['quantite_stock'];
-                return true;
+
+            $row = $stmt->fetch(PDO::FETCH_ASSOC);
+            if (!$row) {
+                return false;
             }
+
+            $this->idProduit = $idProduit;
+            $this->nom = $row['nom'];
+            $this->description = $row['description'];
+            $this->prixUnitaire = $row['prix_unitaire'];
+            $this->quantiteStock = $row['quantite_stock'];
+            $this->statut = $row['statut'];
+
+            return true;
+        } catch (PDOException) {
             return false;
-        } catch (PDOException $e) {
-            echo "Erreur lors de la récupération des données : " . $e->GetMessage();
+        }
+    }
+
+    public function ListeProduits($statut = '')
+    {
+        try {
+            $req = "SELECT id_produit, nom, description, prix_unitaire, quantite_stock, statut FROM Produit 
+                WHERE (:statut_vide = '' OR statut = :statut) ORDER BY nom";
+
+            $stmt = $this->pdo->prepare($req);
+            $stmt->bindValue(':statut_vide', $statut);
+            $stmt->bindValue(':statut', $statut);
+            $stmt->execute();
+
+            $produits = [];
+            foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
+                $p = new Produit($this->pdo);
+                $p->SetIdProduit($row['id_produit']);
+                $p->SetNom($row['nom']);
+                $p->SetDescription($row['description']);
+                $p->SetPrixUnitaire($row['prix_unitaire']);
+                $p->SetQuantiteStock($row['quantite_stock']);
+                $p->SetStatut($row['statut']);
+                $produits[] = $p;
+            }
+
+            return $produits;
+        } catch (PDOException) {
             return false;
         }
     }
 
-    public function findAll()
+    // READ
+    public function ListeStockBas()
     {
         try {
-            $req = "SELECT idProduit, nom, description, prix_unitaire, quantite_stock FROM Produit";
+            $req = "SELECT id_produit, nom, quantite_stock FROM Produit WHERE statut = 'actif' AND quantite_stock <= :seuil
+                ORDER BY quantite_stock, nom";
+
             $stmt = $this->pdo->prepare($req);
+            $stmt->bindValue(':seuil', self::SEUIL_STOCK_BAS, PDO::PARAM_INT);
             $stmt->execute();
-            $res = $stmt->fetchAll(PDO::FETCH_ASSOC);
-            return $res;
-        } catch (PDOException $e) {
-            echo "Erreur lors de la récupération des données : " . $e->GetMessage();
+
+            $produits = [];
+            foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
+                $p = new Produit($this->pdo);
+                $p->SetIdProduit($row['id_produit']);
+                $p->SetNom($row['nom']);
+                $p->SetQuantiteStock($row['quantite_stock']);
+                $produits[] = $p;
+            }
+
+            return $produits;
+        } catch (PDOException) {
+            return false;
         }
     }
 
-    public function Update($idProduit)
+    // UPDATE
+    public function MajProduit($idProduit, $idAdmin)
     {
-        try {
-            $req = "UPDATE Produit Set nom = :nom, description = :description, prix_unitaire = :prix_unitaire, quantite_stock = :quantite_stock WHERE idProduit = :idProduit";
-            $stmt = $this->pdo->prepare($req);
-            $stmt->bindParam(':idProduit', $idProduit);
-            $stmt->bindParam(':nom', $this->nom);
-            $stmt->bindParam(':description', $this->description);
-            $stmt->bindParam(':prix_unitaire', $this->prix_unitaire);
-            $stmt->bindParam(':quantite_stock', $this->quantite_stock);
-            $stmt->execute();
-        } catch (PDOException $e) {
-            echo "Erreur lors de la mise à jour des données : " . $e->GetMessage();
-        }
+        $req = "UPDATE Produit SET nom = :nom, description = :description, prix_unitaire = :prix_unitaire, quantite_stock = :quantite_stock
+            WHERE id_produit = :id_produit";
+
+        return $this->EcrireEtJournaliser($req, [
+            ':id_produit' => $idProduit,
+            ':nom' => $this->nom,
+            ':description' => $this->description,
+            ':prix_unitaire' => $this->prixUnitaire,
+            ':quantite_stock' => $this->quantiteStock,
+        ], $idProduit, $idAdmin, 'modification');
     }
 
-    public function Delete($idProduit)
+    public function MajStatutProduit($idProduit, $statut, $idAdmin)
+    {
+        $req = "UPDATE Produit SET statut = :statut WHERE id_produit = :id_produit";
+
+        return $this->EcrireEtJournaliser($req, [
+            ':id_produit' => $idProduit,
+            ':statut' => $statut,
+        ], $idProduit, $idAdmin, $statut === 'archive' ? 'archivage' : 'reactivation');
+    }
+
+    private function EcrireEtJournaliser($req, array $parametres, $idProduit, $idAdmin, $typeAction)
     {
         try {
-            $req = "DELETE FROM Produit WHERE idProduit = :idProduit";
-            $stmt = $this->pdo->prepare($req);
-            $stmt->bindParam(':idProduit', $idProduit);
-            $stmt->execute();
-        } catch (PDOException $e) {
-            echo "Erreur lors de la suppression des données : " . $e->GetMessage();
+            $this->pdo->beginTransaction();
+
+            $this->pdo->prepare($req)->execute($parametres);
+
+            $journal = new Gerer($this->pdo, $idAdmin, $idProduit, $typeAction, (new DateTime())->format('Y-m-d H:i:s'));
+            if (!$journal->Enregistrer()) {
+                throw new PDOException('Journalisation impossible');
+            }
+
+            $this->pdo->commit();
+            return true;
+        } catch (PDOException) {
+            $this->pdo->rollBack();
+            return false;
         }
     }
 }

@@ -110,7 +110,6 @@ class Client extends Utilisateur
         }
     }
 
-    // Récupère un client à partir de son id (page de confirmation, renvoi de code)
     public function RechercheClientParId($idUtilisateur)
     {
         try {
@@ -130,6 +129,32 @@ class Client extends Utilisateur
             $this->nom = $row['nom'];
 
             return parent::RechercheUtilisateur($row['id_utilisateur']);
+        } catch (PDOException) {
+            return false;
+        }
+    }
+
+    public function ListeClients($recherche = '', $statut = '', $jours = 0)
+    {
+        try {
+            $req = "SELECT c.id_utilisateur, c.adr_mail, c.prenom, c.nom, u.statut, u.date_creation FROM Client c JOIN Utilisateur u ON u.id_utilisateur = c.id_utilisateur
+                WHERE (c.adr_mail LIKE :motif_mail OR c.prenom LIKE :motif_prenom OR c.nom LIKE :motif_nom)
+                AND (:statut_vide = '' OR u.statut = :statut)
+                AND u.date_creation >= :debut
+                ORDER BY u.date_creation DESC";
+
+            $s = '%' . addcslashes($recherche, '%_\\') . '%';
+
+            $stmt = $this->pdo->prepare($req);
+            $stmt->bindValue(':motif_mail', $s);
+            $stmt->bindValue(':motif_prenom', $s);
+            $stmt->bindValue(':motif_nom', $s);
+            $stmt->bindValue(':statut_vide', $statut);
+            $stmt->bindValue(':statut', $statut);
+            $stmt->bindValue(':debut', $jours > 0 ? (new DateTime())->modify('-' . $jours . ' days')->format('Y-m-d H:i:s') : '1970-01-01 00:00:00');
+            $stmt->execute();
+
+            return $stmt->fetchAll(PDO::FETCH_ASSOC);
         } catch (PDOException) {
             return false;
         }
@@ -162,26 +187,34 @@ class Client extends Utilisateur
         }
     }
 
-    // DELETE
-    public function SuppClient($idUtilisateur)
+    public function MajNomClient($idUtilisateur)
     {
         try {
-            $this->pdo->beginTransaction();
+            $req = "UPDATE Client SET prenom = :prenom, nom = :nom WHERE id_utilisateur = :id_utilisateur";
 
-            $req = "DELETE FROM Client WHERE id_utilisateur = :id_utilisateur";
             $stmt = $this->pdo->prepare($req);
             $stmt->bindValue(':id_utilisateur', $idUtilisateur);
-            $stmt->execute();
+            $stmt->bindValue(':prenom', $this->prenom);
+            $stmt->bindValue(':nom', $this->nom);
 
-            if (!parent::SuppUtilisateur($idUtilisateur)) {
-                $this->pdo->rollBack();
-                return false;
-            }
-
-            $this->pdo->commit();
-            return true;
+            return $stmt->execute();
         } catch (PDOException) {
-            $this->pdo->rollBack();
+            return false;
+        }
+    }
+
+    public function MajStatutClient($idUtilisateur, $statut)
+    {
+        try {
+            $req = "UPDATE Utilisateur u JOIN Client c ON c.id_utilisateur = u.id_utilisateur SET u.statut = :statut
+                WHERE u.id_utilisateur = :id_utilisateur";
+
+            $stmt = $this->pdo->prepare($req);
+            $stmt->bindValue(':statut', $statut);
+            $stmt->bindValue(':id_utilisateur', $idUtilisateur);
+
+            return $stmt->execute();
+        } catch (PDOException) {
             return false;
         }
     }

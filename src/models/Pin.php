@@ -23,46 +23,6 @@ class Pin
         $this->idUtilisateur = $idUtilisateur;
     }
 
-    // GETTERS
-    public function GetIdPin()
-    {
-        return $this->idPin;
-    }
-    public function GetCodePin()
-    {
-        return $this->codePin;
-    }
-    public function GetDateExpire()
-    {
-        return $this->dateExpire;
-    }
-    public function GetTentatives()
-    {
-        return $this->tentatives;
-    }
-    public function GetIdUtilisateur()
-    {
-        return $this->idUtilisateur;
-    }
-
-    // SETTERS
-    public function SetCodePin($codePin)
-    {
-        $this->codePin = $codePin;
-    }
-    public function SetDateExpire($dateExpire)
-    {
-        $this->dateExpire = $dateExpire;
-    }
-    public function SetTentatives($tentatives)
-    {
-        $this->tentatives = $tentatives;
-    }
-    public function SetIdUtilisateur($idUtilisateur)
-    {
-        $this->idUtilisateur = $idUtilisateur;
-    }
-
     public function EstExpire()
     {
         return $this->dateExpire === null || new DateTime($this->dateExpire) < new DateTime();
@@ -70,7 +30,7 @@ class Pin
 
     public function EstCorrect($codeSaisi)
     {
-        return $this->Verifier((string) $codeSaisi, $this->codePin);
+        return $this->Verifier($codeSaisi, $this->codePin);
     }
 
     public function TropDeTentatives($seuil = 3)
@@ -78,7 +38,7 @@ class Pin
         return $this->tentatives >= $seuil;
     }
 
-    // CREATE (ou délègue à )
+    // CREATE
     public function Enregistrer()
     {
         $codePinHache = $this->Hasher($this->codePin);
@@ -92,8 +52,7 @@ class Pin
         }
 
         try {
-            $req = "INSERT INTO Pin (id_pin, code_pin, date_expire, tentatives, id_utilisateur)
-                VALUES (:id_pin, :code_pin, :date_expire, 0, :id_utilisateur)";
+            $req = "INSERT INTO Pin (id_pin, code_pin, date_expire, tentatives, id_utilisateur) VALUES (:id_pin, :code_pin, :date_expire, 0, :id_utilisateur)";
 
             $this->idPin = $this->GenerationId();
             $this->codePin = $codePinHache;

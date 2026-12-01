@@ -21,44 +21,10 @@ class Connexion
         $this->idUtilisateur = $idUtilisateur;
     }
 
-    // GETTERS
-    public function GetIdConnexion()
-    {
-        return $this->idConnexion;
-    }
-    public function GetAdrIp()
-    {
-        return $this->adrIp;
-    }
-    public function GetDateHeure()
-    {
-        return $this->dateHeure;
-    }
-    public function GetStatut()
-    {
-        return $this->statut;
-    }
-    public function GetIdUtilisateur()
-    {
-        return $this->idUtilisateur;
-    }
-
     // SETTERS
-    public function SetAdrIp($adrIp)
-    {
-        $this->adrIp = $adrIp;
-    }
-    public function SetDateHeure($dateHeure)
-    {
-        $this->dateHeure = $dateHeure;
-    }
     public function SetStatut($statut)
     {
         $this->statut = $statut;
-    }
-    public function SetIdUtilisateur($idUtilisateur)
-    {
-        $this->idUtilisateur = $idUtilisateur;
     }
     
      // Vrai si l'IP OU le compte a atteint le seuil d'échecs sur la fenêtre récente
@@ -97,18 +63,16 @@ class Connexion
     private function NombreEchecsParIp($adrIp, $minutes)
     {
         try {
-            $debutFenetre = (new DateTime())->modify("-{$minutes} minutes")->format('Y-m-d H:i:s');
-
             $req = "SELECT COUNT(*) AS nombre FROM Connexion
                 WHERE statut = 0 AND adr_ip = :adr_ip
                 AND date_heure >= :debut_fenetre";
 
             $stmt = $this->pdo->prepare($req);
             $stmt->bindValue(':adr_ip', $adrIp);
-            $stmt->bindValue(':debut_fenetre', $debutFenetre);
+            $stmt->bindValue(':debut_fenetre', (new DateTime())->modify("-{$minutes} minutes")->format('Y-m-d H:i:s'));
             $stmt->execute();
 
-            return (int) $stmt->fetch(PDO::FETCH_ASSOC)['nombre'];
+            return $stmt->fetch(PDO::FETCH_ASSOC)['nombre'];
         } catch (PDOException) {
             return 0;
         }
@@ -117,33 +81,18 @@ class Connexion
     private function NombreEchecsParCompte($idUtilisateur, $minutes)
     {
         try {
-            $debutFenetre = (new DateTime())->modify("-{$minutes} minutes")->format('Y-m-d H:i:s');
-
             $req = "SELECT COUNT(*) AS nombre FROM Connexion
                 WHERE statut = 0 AND id_utilisateur = :id_utilisateur
                 AND date_heure >= :debut_fenetre";
 
             $stmt = $this->pdo->prepare($req);
             $stmt->bindValue(':id_utilisateur', $idUtilisateur);
-            $stmt->bindValue(':debut_fenetre', $debutFenetre);
+            $stmt->bindValue(':debut_fenetre', (new DateTime())->modify("-{$minutes} minutes")->format('Y-m-d H:i:s'));
             $stmt->execute();
 
-            return (int) $stmt->fetch(PDO::FETCH_ASSOC)['nombre'];
+            return $stmt->fetch(PDO::FETCH_ASSOC)['nombre'];
         } catch (PDOException) {
             return 0;
-        }
-    }
-
-    // DELETE
-    public function Supprimer($idConnexion)
-    {
-        try {
-            $req = "DELETE FROM Connexion WHERE id_connexion = :id_connexion";
-            $stmt = $this->pdo->prepare($req);
-            $stmt->bindValue(':id_connexion', $idConnexion);
-            return $stmt->execute();
-        } catch (PDOException) {
-            return false;
         }
     }
 }

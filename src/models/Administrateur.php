@@ -13,26 +13,6 @@ class Administrateur extends Utilisateur
         $this->niveauAcces = $niveauAcces;
     }
 
-    // GETTERS
-    public function GetIdentifiant()
-    {
-        return $this->identifiant;
-    }
-    public function GetNiveauAcces()
-    {
-        return $this->niveauAcces;
-    }
-
-    // SETTERS
-    public function SetIdentifiant($identifiant)
-    {
-        $this->identifiant = $identifiant;
-    }
-    public function SetNiveauAcces($niveauAcces)
-    {
-        $this->niveauAcces = $niveauAcces;
-    }
-
     // CRUD //
 
     // READ

@@ -33,10 +33,6 @@ class Utilisateur
     {
         return $this->idUtilisateur;
     }
-    public function GetMdp()
-    {
-        return $this->mdp;
-    }
     public function GetStatut()
     {
         return $this->statut;
@@ -48,10 +44,6 @@ class Utilisateur
     public function GetTokenExpire()
     {
         return $this->tokenExpire;
-    }
-    public function GetDateCreation()
-    {
-        return $this->dateCreation;
     }
     public function GetRole()
     {
@@ -83,11 +75,6 @@ class Utilisateur
     {
         $this->dateCreation = $dateCreation;
     }
-    public function SetRole($role)
-    {
-        $this->role = $role;
-    }
-
 
     public function VerifSession()
     {
@@ -99,6 +86,10 @@ class Utilisateur
         }
 
         if (!$this->RechercheUtilisateur($idConnecte)) {
+            return false;
+        }
+
+        if (in_array($this->GetStatut(), ['suspendu', 'ban'], true)) {
             return false;
         }
 
@@ -184,21 +175,6 @@ class Utilisateur
             $stmt->bindParam(':token_expire', $this->tokenExpire);
             $stmt->bindParam(':date_creation', $this->dateCreation);
             $stmt->bindParam(':role', $this->role);
-
-            return $stmt->execute();
-        } catch (PDOException) {
-            return false;
-        }
-    }
-
-    // DELETE
-    public function SuppUtilisateur($idUtilisateur)
-    {
-        try {
-            $req = "DELETE FROM Utilisateur WHERE id_utilisateur = :id_utilisateur";
-
-            $stmt = $this->pdo->prepare($req);
-            $stmt->bindValue(':id_utilisateur', $idUtilisateur);
 
             return $stmt->execute();
         } catch (PDOException) {
