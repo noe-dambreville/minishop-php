@@ -18,3 +18,33 @@ nav .nav-liens {
 nav .nav-compte {
     justify-self: end;
 }
+
+.nav-admin {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 14rem;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+}
+
+.nav-admin .nav-liens {
+    flex-direction: column;
+}
+
+.nav-admin .nav-compte {
+    margin-top: auto;
+}
+
+.nav-admin ~ * {
+    margin-left: 14rem;
+}
+
+table th,
+table td {
+    padding: 4px 10px;
+    text-align: left;
+}
