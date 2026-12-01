@@ -3,7 +3,8 @@
 
     <?php include_once 'componants/notif.php'; ?>
 
-    <form action="?a=admin_connexion" method="POST">
+    <form action="?a=admin_connexion&p=<?= htmlspecialchars($adminPath) ?>" method="POST">
+        <?= champCsrf() ?>
         <div><label>Identifiant <input name="identifiant" type="text" required></label></div>
         <div><label>Mot de passe <input name="mdp" type="password" required></label></div>
         <br>
