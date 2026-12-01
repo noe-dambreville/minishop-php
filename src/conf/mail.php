@@ -48,3 +48,37 @@ function envoyerCodePin($mail, $pin)
     ";
     return envoyerMail($mail, $sujet, $contenuHTML, '', 'Boutique de café');
 }
+
+function envoyerMailCommande($mail, $numCommande, $sujet, $message)
+{
+    $contenuHTML = "
+        <html>
+            <body>
+                <p>$message</p>
+                <p>Commande n° $numCommande</p>
+            </body>
+            <footer>Boutique de café</footer>
+        </html>
+    ";
+    return envoyerMail($mail, $sujet, $contenuHTML, '', 'Boutique de café');
+}
+
+function envoyerValidationCommand($mail, $numCommand)
+{
+    return envoyerMailCommande($mail, $numCommand, "Votre commande a été validée : " . $numCommand, "Votre commande a été validée, nous la préparons.");
+}
+
+function envoyerCommandEstExpediee($mail, $numCommand)
+{
+    return envoyerMailCommande($mail, $numCommand, "Votre commande a été expédiée : " . $numCommand, "Votre commande a été expédiée.");
+}
+
+function envoyerCommandEstLivree($mail, $numCommand)
+{
+    return envoyerMailCommande($mail, $numCommand, "Votre commande a été livrée : " . $numCommand, "Votre commande a été livrée. Merci de votre confiance !");
+}
+
+function envoyerCommandEstAnnulee($mail, $numCommand)
+{
+    return envoyerMailCommande($mail, $numCommand, "Votre commande a été annulée : " . $numCommand, "Votre commande a été annulée.");
+}
