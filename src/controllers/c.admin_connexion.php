@@ -3,6 +3,12 @@ require_once __DIR__ . '/../conf/pdo/pdo_auth.php';
 require_once __DIR__ . '/../models/Administrateur.php';
 require_once __DIR__ . '/../models/Connexion.php';
 
+$adminPath = $_GET['p'] ?? '';
+if (!is_string($adminPath) || !hash_equals($_ENV['ADMIN_PATH'], $adminPath)) {
+    header('Location: ?a=erreurs&code=404');
+    exit;
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if (!empty($_POST['identifiant']) && !empty($_POST['mdp'])) {
