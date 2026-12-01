@@ -41,7 +41,7 @@ CREATE TABLE Connexion(
 CREATE TABLE Commande(
    id_commande VARCHAR(16),
    date_heure DATETIME,
-   statut TINYINT(1),
+   statut ENUM('en_attente','validee','expediee','livree','annulee') NOT NULL DEFAULT 'en_attente',
    id_utilisateur VARCHAR(16) NOT NULL,
    PRIMARY KEY(id_commande),
    FOREIGN KEY(id_utilisateur) REFERENCES Client(id_utilisateur)
@@ -53,6 +53,7 @@ CREATE TABLE Produit(
    description TEXT,
    prix_unitaire DECIMAL(15,2),
    quantite_stock INT,
+   statut ENUM('actif','archive') NOT NULL DEFAULT 'actif',
    PRIMARY KEY(id_produit)
 );
 
@@ -88,11 +89,12 @@ CREATE TABLE Contenir(
 );
 
 CREATE TABLE Gerer(
-   id_utilisateur VARCHAR(16),
-   id_produit VARCHAR(16),
-   type_action VARCHAR(50),
+   id_gerer VARCHAR(16),
+   id_utilisateur VARCHAR(16) NOT NULL,
+   id_produit VARCHAR(16) NOT NULL,
+   type_action ENUM('creation','modification','archivage','reactivation') NOT NULL,
    date_heure DATETIME,
-   PRIMARY KEY(id_utilisateur, id_produit),
+   PRIMARY KEY(id_gerer),
    FOREIGN KEY(id_utilisateur) REFERENCES Administrateur(id_utilisateur),
    FOREIGN KEY(id_produit) REFERENCES Produit(id_produit)
 );
