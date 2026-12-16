@@ -1,0 +1,8 @@
+User-agent: *
+
+Disallow: /*?a=connexion
+Disallow: /*?a=deconnexion
+Disallow: /*?a=panier
+Disallow: /*?a=mon_compte
+
+Allow: /public/

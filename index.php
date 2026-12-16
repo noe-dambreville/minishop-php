@@ -8,6 +8,11 @@ $action = isset($_GET['a']) && is_string($_GET['a']) ? strtolower($_GET['a']) : 
 $fiche_ctrl = 'src/controllers/c.' . $action . '.php';
 $fiche_view = 'src/views/v.' . $action . '.php';
 
+if (!preg_match('/^[a-z0-9_]+$/', $action)) {
+    header("location:?a=erreurs&code=404");
+    exit;
+}
+
 if (!file_exists($fiche_ctrl) || !file_exists($fiche_view)) {
     header('Location: ?a=erreurs&code=404');
     exit;
@@ -22,6 +27,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !csrfValide()) {
 
 require $fiche_ctrl;
 ?>
+
 <!DOCTYPE html>
 <html lang="fr">
 
@@ -31,8 +37,6 @@ require $fiche_ctrl;
     <link href="public/css/index.css" rel="stylesheet" />
 </head>
 
-<body>
-    <?php require $fiche_view; ?>
-</body>
+<body> <?php require $fiche_view; ?> </body>
 
 </html>
