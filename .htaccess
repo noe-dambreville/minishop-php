@@ -1,1 +1,4 @@
 Options -Indexes
+
+ErrorDocument 404 /minishop-php/?a=erreurs&code=404
+RedirectMatch 404 /\.(?!well-known/)
