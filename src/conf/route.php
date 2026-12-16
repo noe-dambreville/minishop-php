@@ -18,10 +18,10 @@ if ($rolesOk !== null) {
     if (!$u->VerifSession() || !in_array($u->GetRole(), $rolesOk, true)) {
         if (in_array('admin', $rolesOk, true)) {
             // Masquer l'existance si le client ou public tente de se connecter sur la page admin
-            header('Location: ?a=erreurs&code=404');
-        } else {
-            header('Location: ?a=connexion');
+            header("location:?a=erreurs&code=404");
+            exit;
         }
+        header('Location: ?a=connexion');
         exit;
     }
 }
